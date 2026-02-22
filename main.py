@@ -149,7 +149,7 @@ async def complete_sorting():
     return {"status": "ok", "message": f"Copied {len(images)} files to '{target_dir_name}' directory."}
 
 @app.get("/preview/{image_id}")
-async def get_preview(image_id: str):
+def get_preview(image_id: str):
     if image_id not in state["images"]:
         raise HTTPException(status_code=404, detail="Image not found")
         

@@ -67,12 +67,27 @@ async function fetchNextPair() {
         const data = await res.json();
         currentPair = data.pair;
 
-        dom.imgLeft.src = `/preview/${currentPair[0].id}`;
-        dom.imgRight.src = `/preview/${currentPair[1].id}`;
+        const loadImageWithRetry = (imgElement, src, retries = 3) => {
+            return new Promise((resolve, reject) => {
+                const attemptLoad = (attemptsLeft) => {
+                    imgElement.onload = resolve;
+                    imgElement.onerror = () => {
+                        if (attemptsLeft > 0) {
+                            console.warn(`Retrying image load for ${src}, ${attemptsLeft} attempts left`);
+                            setTimeout(() => attemptLoad(attemptsLeft - 1), 500);
+                        } else {
+                            reject(new Error(`Failed to load image: ${src}`));
+                        }
+                    };
+                    imgElement.src = `${src}?t=${new Date().getTime()}`; // Cache buster for retries
+                };
+                attemptLoad(retries);
+            });
+        };
 
         await Promise.all([
-            new Promise(r => { dom.imgLeft.onload = r; dom.imgLeft.onerror = r; }),
-            new Promise(r => { dom.imgRight.onload = r; dom.imgRight.onerror = r; })
+            loadImageWithRetry(dom.imgLeft, `/preview/${currentPair[0].id}`),
+            loadImageWithRetry(dom.imgRight, `/preview/${currentPair[1].id}`)
         ]);
 
     } catch (e) {

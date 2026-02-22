@@ -55,7 +55,7 @@ The application heavily relies on visual interaction and file system manipulatio
 
 #### TC2: Image Comparison & Voting
 - **Action:** In the Compare View, hover over the left and right images (verifying the glassmorphic overlay appears correctly). Click to vote for an image at least 5 times.
-- **Expected Result:** The images transition upon clicking. The 'Comparisons' counter increments with each click. The hover state immediately resets to prevent "sticky" UI bugs.
+- **Expected Result:** Both images must render successfully on the screen without any broken link icons (verifying the retry wrapper and backend concurrency). The images transition upon clicking. The 'Comparisons' counter increments with each click. The hover state immediately resets to prevent "sticky" UI bugs.
 
 #### TC3: Completion and File Copying
 - **Action:** After multiple cast votes, click the "Finish & Copy" button in the header.
