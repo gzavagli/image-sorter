@@ -21,7 +21,8 @@ The application will use a local client-server architecture. This is required be
 ## 3. Core Components
 ### 3.1 Image Extraction & Serving
 - **JPEG Files:** Can be served directly or resized for faster loading using `Pillow`.
-- **NEFF Files:** The backend MUST extract the embedded preview. Parsing the full RAW data is too slow. `exiftool` or `rawpy` should be used to extract the thumbnail/preview JPEG on the fly or pre-cached in memory/disk upon folder selection.
+- **NEFF Files:** The backend MUST extract the embedded preview from NEFF files. `rawpy` extraction requires significant processing and disk I/O, so FastAPI will execute the preview fetching synchronously within a background thread pool (`def` instead of `async def`) to avoid event loop starvation and dropped frontend connections.
+- **Sidecar Pairing:** Photography often produces side-by-side matches (e.g., `DSC01.NEF` and `DSC01.JPG`). To prevent visually identical images from being paired against each other in the UI, the backend will group loaded files by their exact base name sans extension. The UI will retrieve a single paired instance, prioritizing the fastest preview medium (`.jpg` over `.nef`), and sorting outcomes will apply identically to both connected files.
 
 ### 3.2 Sorting Algorithm
 - **Merge Sort / Tournament Sort:** To get a deterministic ranked list, a merge sort or binary insertion sort approach where the comparison function is manual (user input) is ideal. 
@@ -30,14 +31,15 @@ The application will use a local client-server architecture. This is required be
 
 ### 3.3 File System Operations
 - The backend will scan the provided directory path.
-- Upon completion, the backend will iterate through the finally sorted list and use standard file system APIs (`os.rename` or `shutil.move`) to prepend the rank (e.g., `0001_`, `0002_`) to the filename.
+- Upon completion, the backend will iterate through the finally sorted state dictionary.
+- Standard file system APIs (`os.makedirs` and `shutil.copy2`) will be used to generate a sequentially unique `ranked` subfolder and copy the paired files inside, automatically prepending the rank (e.g., `01_DSC01.NEF`). Original files remain entirely untouched in the root path.
 
 ## 4. API Endpoints
-- `GET /api/images?path={folder_path}`: Scans directory, extracts previews, initializes sort.
-- `GET /api/next-pair`: Returns the URLs/IDs of the next two images to compare.
+- `GET /api/images?path={folder_path}`: Scans directory, extracts previews, constructs base-name pairs, initializes sort.
+- `GET /api/next-pair`: Returns the URLs/IDs of the next two distinct images/pairs to compare.
 - `POST /api/vote`: Payload `{ winner_id, loser_id }`. Advances the sorting algorithm state.
-- `POST /api/complete`: Finalizes the sort and triggers the copying of the files to a ranked subfolder. Returns a success status.
-- `GET /preview/{image_id}`: Serves the extracted JPEG preview of the given image.
+- `POST /api/complete`: Finalizes the sort and triggers the copying of the identical files/pairs to a ranked subfolder. Returns a success status message containing the destination directory name.
+- `GET /preview/{image_id}`: Serves the extracted JPEG preview of the respective original or sidecar image synchronously.
 
 ## 5. Testing Strategy
 

@@ -36,19 +36,34 @@ async def load_images(path: str):
         raise HTTPException(status_code=400, detail="Invalid directory path")
     
     supported_extensions = {".jpg", ".jpeg", ".nef", ".neff"}
-    images = {}
-    
+    groups = {}
     for filename in os.listdir(path):
+        if filename.startswith("._"): continue # skip hidden files
         ext = os.path.splitext(filename)[1].lower()
-        if ext in supported_extensions and not filename.startswith("._"): # skip hidden files
-            img_id = str(len(images))
-            images[img_id] = {
-                "id": img_id,
-                "filename": filename,
-                "full_path": os.path.join(path, filename),
-                "rating": 1400,
-                "matches": 0
-            }
+        if ext in supported_extensions:
+            base_name = os.path.splitext(filename)[0]
+            if base_name not in groups:
+                groups[base_name] = []
+            groups[base_name].append(filename)
+            
+    images = {}
+    for base_name, files in groups.items():
+        img_id = str(len(images))
+        # Prefer JPEG for the primary preview if a sidecar pair exists
+        primary_file = files[0]
+        for f in files:
+            if os.path.splitext(f)[1].lower() in {".jpg", ".jpeg"}:
+                primary_file = f
+                break
+                
+        images[img_id] = {
+            "id": img_id,
+            "filename": primary_file,
+            "full_path": os.path.join(path, primary_file),
+            "all_paths": [os.path.join(path, f) for f in files],
+            "rating": 1400,
+            "matches": 0
+        }
             
     state["images"] = images
     state["current_path"] = path
@@ -130,20 +145,15 @@ async def complete_sorting():
     pad_len = len(str(len(images)))
     rank = 1
     for img in images:
-        old_path = img["full_path"]
-        filename = os.path.basename(old_path)
-        
-        new_filename = f"{str(rank).zfill(pad_len)}_{filename}"
-        new_path = os.path.join(target_dir_path, new_filename)
-        
-        # Copy the file instead of moving/renaming, preserving metadata
-        shutil.copy2(old_path, new_path)
-        
-        # Optional: We could update the state to point to the new files,
-        # but the session is effectively "complete" anyway.
-        img["full_path"] = new_path
-        img["filename"] = new_filename
-        
+        for old_path in img.get("all_paths", [img["full_path"]]):
+            filename = os.path.basename(old_path)
+            
+            new_filename = f"{str(rank).zfill(pad_len)}_{filename}"
+            new_path = os.path.join(target_dir_path, new_filename)
+            
+            # Copy the file instead of moving/renaming, preserving metadata
+            shutil.copy2(old_path, new_path)
+            
         rank += 1
         
     return {"status": "ok", "message": f"Copied {len(images)} files to '{target_dir_name}' directory."}
