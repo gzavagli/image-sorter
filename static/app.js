@@ -1,0 +1,151 @@
+let currentPair = null;
+let comparisonsDone = 0;
+
+const views = {
+    setup: document.getElementById('setup-view'),
+    compare: document.getElementById('compare-view'),
+    success: document.getElementById('success-view')
+};
+
+const dom = {
+    folderInput: document.getElementById('folder-path'),
+    setupError: document.getElementById('setup-error'),
+    imgLeft: document.getElementById('img-left'),
+    imgRight: document.getElementById('img-right'),
+    stats: document.getElementById('stats'),
+    imgCount: document.getElementById('img-count'),
+    cmpCount: document.getElementById('cmp-count'),
+    loadingOverlay: document.getElementById('loading-overlay'),
+    successMessage: document.getElementById('success-message')
+};
+
+function showView(viewName) {
+    Object.values(views).forEach(v => v.classList.add('hidden'));
+    views[viewName].classList.remove('hidden');
+    views[viewName].style.animation = 'none';
+    views[viewName].offsetHeight; /* trigger reflow */
+    views[viewName].style.animation = null;
+}
+
+async function loadImages() {
+    const path = dom.folderInput.value.trim();
+    if (!path) return;
+
+    dom.setupError.classList.add('hidden');
+
+    try {
+        const res = await fetch(`/api/images?path=${encodeURIComponent(path)}`);
+        const data = await res.json();
+
+        if (!res.ok) {
+            throw new Error(data.detail || "Error loading directory");
+        }
+
+        dom.imgCount.textContent = data.count;
+        dom.cmpCount.textContent = "0";
+        comparisonsDone = 0;
+
+        dom.stats.classList.remove('hidden');
+        showView('compare');
+
+        await fetchNextPair();
+
+    } catch (e) {
+        console.error(e);
+        dom.setupError.textContent = e.message;
+        dom.setupError.classList.remove('hidden');
+    }
+}
+
+async function fetchNextPair() {
+    dom.loadingOverlay.classList.remove('hidden');
+
+    try {
+        const res = await fetch('/api/next-pair');
+        if (!res.ok) throw new Error("Failed to fetch pair");
+
+        const data = await res.json();
+        currentPair = data.pair;
+
+        dom.imgLeft.src = `/preview/${currentPair[0].id}`;
+        dom.imgRight.src = `/preview/${currentPair[1].id}`;
+
+        await Promise.all([
+            new Promise(r => { dom.imgLeft.onload = r; dom.imgLeft.onerror = r; }),
+            new Promise(r => { dom.imgRight.onload = r; dom.imgRight.onerror = r; })
+        ]);
+
+    } catch (e) {
+        console.error(e);
+        alert("Not enough images to compare, or an error occurred.");
+    } finally {
+        dom.loadingOverlay.classList.add('hidden');
+    }
+}
+
+async function vote(side) {
+    if (!currentPair) return;
+
+    // Force clear hover immediately and disable interactions momentarily
+    document.querySelectorAll('.image-wrapper').forEach(w => w.classList.remove('is-hovered'));
+
+    const winnerId = side === 'left' ? currentPair[0].id : currentPair[1].id;
+    const loserId = side === 'left' ? currentPair[1].id : currentPair[0].id;
+
+    currentPair = null; // block fast clicking
+
+    try {
+        await fetch('/api/vote', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ winner_id: winnerId, loser_id: loserId })
+        });
+
+        comparisonsDone++;
+        dom.cmpCount.textContent = comparisonsDone;
+
+        await fetchNextPair();
+
+    } catch (e) {
+        console.error(e);
+        alert("Error submitting vote.");
+    }
+}
+
+async function finishSorting() {
+    if (!confirm("Are you sure you want to finish and rename the files on disk?")) {
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/complete', { method: 'POST' });
+        const data = await res.json();
+
+        if (!res.ok) throw new Error(data.detail || "Failed to finalize");
+
+        dom.successMessage.textContent = data.message;
+        dom.stats.classList.add('hidden');
+        showView('success');
+
+    } catch (e) {
+        console.error(e);
+        alert("Error finalizing: " + e.message);
+    }
+}
+
+function resetApp() {
+    dom.folderInput.value = '';
+    showView('setup');
+}
+
+// Hover state management
+document.querySelectorAll('.image-card').forEach(card => {
+    const wrapper = card.querySelector('.image-wrapper');
+    card.addEventListener('pointerenter', () => {
+        wrapper.classList.add('is-hovered');
+    });
+    card.addEventListener('pointerleave', () => {
+        wrapper.classList.remove('is-hovered');
+    });
+});
+

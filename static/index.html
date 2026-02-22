@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Image Sorter Pro</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div id="app">
+        <header class="glass-header">
+            <h1>Image Sorter <span class="accent">Pro</span></h1>
+            <div id="stats" class="hidden">
+                <span class="stat-badge">Images: <strong id="img-count">0</strong></span>
+                <span class="stat-badge">Comparisons: <strong id="cmp-count">0</strong></span>
+                <button id="finish-btn" class="btn btn-outline" onclick="finishSorting()">Finish & Rename</button>
+            </div>
+        </header>
+
+        <main class="container">
+            <!-- Setup View -->
+            <section id="setup-view" class="view active">
+                <div class="card glass-card upload-card">
+                    <div class="icon-pulse">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                    </div>
+                    <h2>Start Sorting</h2>
+                    <p>Enter the absolute path to your folder containing NEFF or JPEG images.</p>
+                    <div class="input-group">
+                        <input type="text" id="folder-path" placeholder="/Users/name/Pictures/Photoshoot" />
+                        <button class="btn btn-primary" onclick="loadImages()">Load Directory</button>
+                    </div>
+                    <p id="setup-error" class="error-text hidden">Directory not found.</p>
+                </div>
+            </section>
+
+            <!-- Compare View -->
+            <section id="compare-view" class="view hidden">
+                <div class="comparison-container">
+                    <div class="image-card" onclick="vote('left')">
+                        <div class="image-wrapper glass-card">
+                            <img id="img-left" src="" alt="Left Image">
+                            <div class="image-overlay">
+                                <span>Choose This</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="vs-badge">VS</div>
+
+                    <div class="image-card" onclick="vote('right')">
+                        <div class="image-wrapper glass-card">
+                            <img id="img-right" src="" alt="Right Image">
+                            <div class="image-overlay">
+                                <span>Choose This</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="loader-container hidden" id="loading-overlay">
+                    <div class="spinner"></div>
+                </div>
+            </section>
+
+            <!-- Success View -->
+            <section id="success-view" class="view hidden">
+                <div class="card glass-card success-card">
+                    <div class="icon-success">
+                        <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </div>
+                    <h2>Sorting Complete!</h2>
+                    <p id="success-message">Files have been successfully renamed.</p>
+                    <button class="btn btn-primary" onclick="resetApp()">Sort Another Folder</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script src="/static/app.js"></script>
+</body>
+</html>
