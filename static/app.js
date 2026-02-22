@@ -127,7 +127,7 @@ async function executeFinishSorting() {
         const res = await fetch('/api/complete', { method: 'POST' });
         const data = await res.json();
 
-        if (!res.ok) throw new Error(data.detail || "Failed to finalize");
+        if (!res.ok) throw new Error(data.detail || "Failed to copy files");
 
         dom.successMessage.textContent = data.message;
         dom.stats.classList.add('hidden');
@@ -135,7 +135,7 @@ async function executeFinishSorting() {
 
     } catch (e) {
         console.error(e);
-        alert("Error finalizing: " + e.message);
+        alert("Error copying files: " + e.message);
     }
 }
 

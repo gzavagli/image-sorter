@@ -36,5 +36,34 @@ The application will use a local client-server architecture. This is required be
 - `GET /api/images?path={folder_path}`: Scans directory, extracts previews, initializes sort.
 - `GET /api/next-pair`: Returns the URLs/IDs of the next two images to compare.
 - `POST /api/vote`: Payload `{ winner_id, loser_id }`. Advances the sorting algorithm state.
-- `POST /api/complete`: Finalizes the sort and triggers the renaming of the files on disk. Returns a success status.
+- `POST /api/complete`: Finalizes the sort and triggers the copying of the files to a ranked subfolder. Returns a success status.
 - `GET /preview/{image_id}`: Serves the extracted JPEG preview of the given image.
+
+## 5. Testing Strategy
+
+### 5.1 End-to-End (E2E) Test Flow
+The application heavily relies on visual interaction and file system manipulation. Traditional unit tests for the frontend would be brittle compared to an automated or manual E2E test verifying the core user journey.
+
+**Test Environment:**
+- A dedicated test folder containing a known set of 10 dummy images (e.g., `test_images`).
+
+### 5.2 Specific Test Cases
+
+#### TC1: Directory Loading
+- **Action:** Enter the absolute path to `test_images` and click "Load Directory".
+- **Expected Result:** The application successfully parses the directory, transitions to the comparison view, and does not display the "Directory not found" error. The header indicates the correct number of images loaded (`Images: 10`).
+
+#### TC2: Image Comparison & Voting
+- **Action:** In the Compare View, hover over the left and right images (verifying the glassmorphic overlay appears correctly). Click to vote for an image at least 5 times.
+- **Expected Result:** The images transition upon clicking. The 'Comparisons' counter increments with each click. The hover state immediately resets to prevent "sticky" UI bugs.
+
+#### TC3: Completion and File Copying
+- **Action:** After multiple cast votes, click the "Finish & Copy" button in the header.
+- **Expected Result:** A custom HTML confirmation modal should appear asking to finish and copy sorted files.
+- **Action:** Click "Yes, Copy Files" in the modal.
+- **Expected Result:** The success view appears with the message "Sorting Complete!". The message confirms files were copied to a `ranked` folder.
+- **Action (File System):** Verify that the original 10 images in `test_images` are entirely untouched. Verify a new subfolder `ranked` (or `ranked{N}`) has been created containing the 10 images, prefixed with numbers (`1_name.jpg`, `2_name.jpg`, etc.).
+
+### 5.3 Test Environment Teardown
+- **Action:** At the end of a test session, delete any generated `ranked` (or `ranked{N}`) folders to ensure a clean state for subsequent test runs. The `test_images` root folder and the original 10 dummy images should be preserved to remain available for future testing.
+

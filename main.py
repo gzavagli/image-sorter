@@ -110,24 +110,43 @@ async def complete_sorting():
         
     images.sort(key=lambda x: x["rating"], reverse=True)
     
+    base_folder = state["current_path"]
+    if not base_folder:
+        raise HTTPException(status_code=400, detail="No current directory set")
+        
+    # Find next available ranked folder name
+    target_dir_name = "ranked"
+    target_dir_path = os.path.join(base_folder, target_dir_name)
+    counter = 1
+    
+    while os.path.exists(target_dir_path):
+        target_dir_name = f"ranked{counter}"
+        target_dir_path = os.path.join(base_folder, target_dir_name)
+        counter += 1
+        
+    # Create the new folder
+    os.makedirs(target_dir_path)
+    
     pad_len = len(str(len(images)))
     rank = 1
     for img in images:
         old_path = img["full_path"]
-        folder = os.path.dirname(old_path)
         filename = os.path.basename(old_path)
         
         new_filename = f"{str(rank).zfill(pad_len)}_{filename}"
-        new_path = os.path.join(folder, new_filename)
+        new_path = os.path.join(target_dir_path, new_filename)
         
-        os.rename(old_path, new_path)
+        # Copy the file instead of moving/renaming, preserving metadata
+        shutil.copy2(old_path, new_path)
         
+        # Optional: We could update the state to point to the new files,
+        # but the session is effectively "complete" anyway.
         img["full_path"] = new_path
         img["filename"] = new_filename
         
         rank += 1
         
-    return {"status": "ok", "message": f"Renamed {len(images)} files."}
+    return {"status": "ok", "message": f"Copied {len(images)} files to '{target_dir_name}' directory."}
 
 @app.get("/preview/{image_id}")
 async def get_preview(image_id: str):

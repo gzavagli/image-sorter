@@ -16,7 +16,7 @@
             <div id="stats" class="hidden">
                 <span class="stat-badge">Images: <strong id="img-count">0</strong></span>
                 <span class="stat-badge">Comparisons: <strong id="cmp-count">0</strong></span>
-                <button id="finish-btn" class="btn btn-outline" onclick="finishSorting()">Finish & Rename</button>
+                <button id="finish-btn" class="btn btn-outline" onclick="finishSorting()">Finish & Copy</button>
             </div>
         </header>
 
@@ -73,7 +73,7 @@
                         <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
                     </div>
                     <h2>Sorting Complete!</h2>
-                    <p id="success-message">Files have been successfully renamed.</p>
+                    <p id="success-message">Files have been successfully copied.</p>
                     <button class="btn btn-primary" onclick="resetApp()">Sort Another Folder</button>
                 </div>
             </section>
@@ -82,10 +82,10 @@
 <div id="confirm-modal" class="modal-overlay hidden">
     <div class="card glass-card modal-card">
         <h2>Confirm Sorting</h2>
-        <p>Are you sure you want to finish and rename the files on disk?</p>
+        <p>Are you sure you want to finish and copy the sorted files to a new ranked folder?</p>
         <div class="modal-actions">
             <button class="btn btn-outline" onclick="closeConfirmModal()">Cancel</button>
-            <button class="btn btn-primary" onclick="executeFinishSorting()">Yes, Rename Files</button>
+            <button class="btn btn-primary" onclick="executeFinishSorting()">Yes, Copy Files</button>
         </div>
     </div>
 </div>
