@@ -78,6 +78,17 @@
                 </div>
             </section>
         </main>
+<!-- Custom Confirmation Modal -->
+<div id="confirm-modal" class="modal-overlay hidden">
+    <div class="card glass-card modal-card">
+        <h2>Confirm Sorting</h2>
+        <p>Are you sure you want to finish and rename the files on disk?</p>
+        <div class="modal-actions">
+            <button class="btn btn-outline" onclick="closeConfirmModal()">Cancel</button>
+            <button class="btn btn-primary" onclick="executeFinishSorting()">Yes, Rename Files</button>
+        </div>
+    </div>
+</div>
     </div>
 
     <script src="/static/app.js"></script>

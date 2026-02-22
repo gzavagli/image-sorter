@@ -112,10 +112,16 @@ async function vote(side) {
     }
 }
 
-async function finishSorting() {
-    if (!confirm("Are you sure you want to finish and rename the files on disk?")) {
-        return;
-    }
+function finishSorting() {
+    document.getElementById('confirm-modal').classList.remove('hidden');
+}
+
+function closeConfirmModal() {
+    document.getElementById('confirm-modal').classList.add('hidden');
+}
+
+async function executeFinishSorting() {
+    closeConfirmModal();
 
     try {
         const res = await fetch('/api/complete', { method: 'POST' });
